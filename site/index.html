@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f2"><meta name="description" content="Claim a tile on the Open Source Wall. One sponsorship funds a project and puts your ad on the wall and in its GitHub README.">
+  <title>Sponsor Kit — The Open Source Wall</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232642ed'/%3E%3Cpath d='M5 10l22-3v13L5 23zm8 13 4-.5V28h-4z' fill='%23faf9ef'/%3E%3C/svg%3E">
+  <link rel="preload" href="./assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./wall.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast"><div class="wrap nav">
+  <a class="brand" href="#main" aria-label="Sponsor Kit home"><i class="brand-icon" aria-hidden="true"></i>Sponsor Kit<span class="brand-period">.</span></a>
+  <nav aria-label="Main navigation"><a href="#wall">Sponsor wall</a><a href="#placements">Rates</a><a href="#how">How it works</a><a href="#kit">For developers</a></nav>
+  <button class="button dark small" data-studio>Open ad studio <span class="draw-icon" aria-hidden="true">✎</span></button>
+</div></header>
+<main id="main">
+  <section class="wrap wall-section" id="wall" aria-labelledby="wall-title">
+    <div class="wall-intro">
+      <div><p class="eyebrow"><span class="line"></span> Open-source funding</p>
+      <h1 id="wall-title">The Open Source <em>Wall.</em></h1>
+      <p class="wall-lead">Pick a tile to fund <strong id="funded-project">Sponsor Kit</strong>. Your ad runs here and in the project’s GitHub README.</p></div>
+      <aside class="fund-meter" aria-label="Funding progress"><span class="meter-title">Project funding goal</span><div><b id="fund-total">—</b><span id="fund-goal"></span></div><progress id="fund-bar" value="0" max="1" aria-label="Funding goal progress"></progress></aside>
+    </div>
+    <div class="wall-toolbar"><div><b id="wall-sheet">Sheet 01</b><span class="wall-sep">/</span><span id="wall-caption" role="status">Loading wall…</span></div><button class="readme-button" type="button" id="wall-readme">View README section</button></div>
+    <div class="wall-layout"><div class="wall-houses" id="wall-houses"></div><div id="wall-tiles" class="wall-tiles" aria-label="Sponsor tiles"></div></div>
+    <div class="wall-foot"><p id="wall-note"></p><div class="wall-pager" id="wall-pager" hidden><button id="wall-prev" type="button">Previous sheet</button><button id="wall-next" type="button">Next sheet</button></div></div>
+  </section>
+  <section class="wrap section" id="placements">
+    <p class="eyebrow"><span class="line"></span> The rate card</p>
+    <div class="section-head"><h2>One buy. Two placements.</h2><p>A wall tile and a credit in the README.<br>All prices in USD.</p></div>
+    <div class="cards" id="cards"></div>
+  </section>
+  <section class="how" id="how"><div class="wrap how-grid">
+    <div><p class="eyebrow"><span class="line"></span> How it works</p><h2>From budget<br>to <em>README.</em></h2></div>
+    <ol class="steps">
+      <li><strong>Make your ad.</strong><p>Choose a numbered tile, then design the credit that appears in the project README.</p></li>
+      <li><strong>Get the nod.</strong><p>Copy a budget memo with the price, the run length, and a link to your exact design.</p></li>
+      <li><strong>Put it in print.</strong><p>Connected stores take payment through Stripe. A confirmed payment adds one sponsor record. The wall and README both read it.</p></li>
+    </ol>
+  </div></section>
+  <section class="wrap kit publisher-kit" id="kit">
+    <div class="kit-copy"><p class="eyebrow"><span class="line"></span> For developers</p><h2>Let your README fund the repo.</h2>
+      <p>Add the sponsor section once. A paid placement updates your wall and README automatically, and the credit comes down when its run ends.</p>
+      <div class="kit-actions"><a class="button blue" href="https://github.com/BDesBrisay/sponsor-kit/generate">Use GitHub template</a><button class="button light" type="button" id="agent-copy">Copy agent setup</button><a class="text-btn" href="./sponsor-kit.zip" download>Download ZIP</a></div>
+      <p id="agent-feedback" role="status"></p>
+    </div>
+    <div class="payout-example">
+      <label for="payout-tier">Network split example</label><select id="payout-tier"></select>
+      <dl aria-live="polite"><div><dt>Repo maintainer</dt><dd id="creator-cut">—</dd></div><div><dt>Sponsor Kit</dt><dd id="platform-cut">—</dd></div></dl>
+      <p>Per sale, before processing fees. Self-hosted sales carry a 0% platform fee.</p>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><a class="brand" href="#main"><i class="brand-icon" aria-hidden="true"></i>Sponsor Kit<span class="brand-period">.</span></a><span>Voluntary sponsorships for independent software.</span><a href="#placements">View placements</a></footer>
+
+<dialog id="studio" aria-labelledby="studio-title">
+  <div class="dialog-top"><p class="eyebrow"><span class="line"></span> Sponsor Kit / Ad studio</p><button class="close" aria-label="Close ad studio">×</button></div>
+  <div id="editor">
+    <h2 id="studio-title">Design your spot.</h2><p id="tile-context"></p>
+    <form id="ad-form" class="studio-grid">
+      <div class="fields">
+        <label>Placement<select name="tier" id="tier" aria-label="Placement"></select></label>
+        <label>Company name<input name="name" maxlength="60" placeholder="Acme Industries" required autocomplete="organization"></label>
+        <label>Company website<input name="url" type="url" maxlength="450" placeholder="https://acme.com" required autocomplete="url"></label>
+        <label id="logo-label">Logo URL <span class="optional">optional</span><input name="logo" type="url" maxlength="450" placeholder="https://acme.com/logo.png"><small>Direct link to a PNG, JPG, or WebP image.</small></label>
+        <label id="tag-label">Tagline <span class="optional">optional</span><input name="blurb" maxlength="90" placeholder="Proudly funding one more feature."></label>
+      </div>
+      <div class="proof-pane"><div class="proof-label"><i class="live-dot"></i> Live proof</div>
+        <div class="proof-toggle" aria-label="Proof format" role="group"><button type="button" id="view-readme" aria-pressed="true">README</button><button type="button" id="view-board" aria-pressed="false">Billboard</button></div>
+        <canvas id="live-postcard" role="img" aria-label="Billboard preview" hidden></canvas>
+        <div class="proof-file"><div class="file-bar"><span aria-hidden="true">▤</span> README.md</div><div class="file-body"><div class="repo-name"></div><p class="repo-desc"></p><hr><small>Project sponsors</small><h3 id="proof-tier"></h3><div class="rendered" id="proof"></div></div></div>
+        <p class="summary" id="summary"></p>
+        <button type="submit" class="button blue full" id="buy"></button>
+        <button type="button" class="memo" id="memo">Copy budget memo</button>
+        <button type="button" class="memo postcard-link" id="studio-card">Save billboard postcard</button>
+        <p class="subnote" id="mode-note"></p>
+      </div>
+    </form>
+    <p role="status" class="feedback" id="feedback"></p>
+    <button type="button" class="text-btn recalled" id="last-proof" hidden>Open last demo proof</button>
+  </div>
+  <div id="receipt" hidden>
+    <p class="eyebrow" id="receipt-mode"></p><h2 id="receipt-title" tabindex="-1">Your proof is ready.</h2><p id="receipt-message"></p>
+    <div class="proof-file"><div class="file-bar"><span aria-hidden="true">▤</span> README.md</div><div class="file-body" id="receipt-ad"></div></div>
+    <canvas id="postcard" hidden role="img"></canvas><p id="postcard-status" role="status"></p>
+    <div class="receipt-actions"><button type="button" id="see-tile" class="button dark">View on the wall</button><button class="button blue" id="save-card" hidden>Save billboard postcard</button><button class="button light" id="download">Download README proof</button><button class="button light" id="edit">Edit placement</button><a class="button blue" id="live-readme" hidden>Open repository</a></div>
+  </div>
+</dialog>
+<dialog id="wall-detail" aria-labelledby="detail-title"><div class="dialog-top"><p class="eyebrow"><span class="line"></span> Sponsor wall / <span id="detail-kicker"></span></p><button type="button" id="detail-close" class="close" aria-label="Close wall details">×</button></div><h2 id="detail-title" tabindex="-1"></h2><div id="detail-body"></div></dialog>
+<script type="module" src="./app.mjs"></script>
+</body></html>

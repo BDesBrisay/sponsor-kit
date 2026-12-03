@@ -1,0 +1,30 @@
+project: Sponsor Kit
+repository: sponsor-kit
+description: A tiny, forkable ad desk for independent software.
+restore_readme_section: true
+funding_goal_usd: 1000
+cta_url: ""
+# Set this to your deployed Worker origin to enable Stripe Checkout.
+checkout_origin: ""
+tiers:
+  - id: footnote
+    name: The Footnote
+    format: link
+    price_usd: 25
+    days: 30
+    description: A small text link with excellent intentions.
+    sponsors: []
+  - id: nameplate
+    name: The Nameplate
+    format: logo
+    price_usd: 100
+    days: 30
+    description: Your logo and link in the sponsor roll.
+    sponsors: []
+  - id: billboard
+    name: The Billboard
+    format: feature
+    price_usd: 250
+    days: 30
+    description: A featured logo, link, and a line of your own.
+    sponsors: []

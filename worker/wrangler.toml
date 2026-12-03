@@ -1,0 +1,13 @@
+name = "sponsor-kit-checkout"
+main = "index.mjs"
+compatibility_date = "2025-11-01"
+
+[vars]
+SITE_URL = "https://example.com/sponsor/"
+GITHUB_REPOSITORY = "your-handle/your-repo"
+GITHUB_BRANCH = "main"
+
+[[ratelimits]]
+name = "REQUEST_LIMIT"
+namespace_id = "1701"
+simple = { limit = 30, period = 60 }

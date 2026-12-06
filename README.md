@@ -114,6 +114,10 @@ Stripe Checkout creates a direct charge on the maintainer's account with a 10% a
 
 ## Project sponsors
 
-The first spot in this README is open.
+### The Billboard
+
+<p><a href="https://sponsor-kit-ad-desk.hellogoodbyetomorrow.chatgpt.site/#kit"><strong>Sponsor Kit</strong></a><br>The open-source kit behind this wall. Run one for your own repository.<br><em>House ad · unpaid</em></p>
+
+<a href="https://sponsor-kit-ad-desk.hellogoodbyetomorrow.chatgpt.site/#wall">Sponsor this project</a>
 
 <!-- SPONSORS:END -->

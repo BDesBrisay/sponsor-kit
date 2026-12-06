@@ -1,11 +1,29 @@
 project: Sponsor Kit
-repository: sponsor-kit
+repository: BDesBrisay/sponsor-kit
+readme_branch: showcase
 description: A tiny, forkable ad desk for independent software.
 restore_readme_section: true
 funding_goal_usd: 1000
-cta_url: ""
+cta_url: "https://sponsor-kit-ad-desk.hellogoodbyetomorrow.chatgpt.site/#wall"
 # Set this to your deployed Worker origin to enable Stripe Checkout.
 checkout_origin: ""
+# Publisher promotions fill unsold tiles. Paid placements automatically take priority.
+house_ads:
+  - name: Proofwright
+    url: https://bdesbrisay.github.io/proofwright/
+    blurb: Put your AI-built app through its paces.
+  - name: Nocturne Atlas
+    url: https://bdesbrisay.github.io/nocturne-atlas/
+    blurb: Trace constellations. Listen to the night sky.
+  - name: Meltform
+    url: https://bdesbrisay.github.io/meltform/
+    blurb: An ASCII lava lamp for your browser.
+  - name: Posture Bot
+    url: https://bdesbrisay.github.io/posture-bot/
+    blurb: A posture companion that works offline.
+  - name: Eclipsix
+    url: https://bdesbrisay.github.io/eclipsix/
+    blurb: Six shapes. Two drawings. One daily reveal.
 tiers:
   - id: footnote
     name: The Footnote
@@ -27,4 +45,8 @@ tiers:
     price_usd: 250
     days: 30
     description: A featured logo, link, and a line of your own.
-    sponsors: []
+    sponsors:
+      - kind: house
+        name: Sponsor Kit
+        url: "https://sponsor-kit-ad-desk.hellogoodbyetomorrow.chatgpt.site/#kit"
+        blurb: The open-source kit behind this wall. Run one for your own repository.

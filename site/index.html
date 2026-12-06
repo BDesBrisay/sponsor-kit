@@ -20,7 +20,7 @@
     <div class="wall-intro">
       <div><p class="eyebrow"><span class="line"></span> Open-source funding</p>
       <h1 id="wall-title">The Open Source <em>Wall.</em></h1>
-      <p class="wall-lead">Pick a tile to fund <strong id="funded-project">Sponsor Kit</strong>. Your ad runs here and in the project’s GitHub README.</p></div>
+      <p class="wall-lead">Sponsor a numbered tile to fund <strong id="funded-project">Sponsor Kit</strong> and put your ad in its GitHub README. Try the blue square for free.</p></div>
       <aside class="fund-meter" aria-label="Funding progress"><span class="meter-title">Project funding goal</span><div><b id="fund-total">—</b><span id="fund-goal"></span></div><progress id="fund-bar" value="0" max="1" aria-label="Funding goal progress"></progress></aside>
     </div>
     <div class="wall-toolbar"><div><b id="wall-sheet">Sheet 01</b><span class="wall-sep">/</span><span id="wall-caption" role="status">Loading wall…</span></div><button class="readme-button" type="button" id="wall-readme">View README section</button></div>
@@ -79,13 +79,15 @@
       </div>
     </form>
     <p role="status" class="feedback" id="feedback"></p>
+    <button type="button" class="text-btn recalled" id="try-demo" hidden>Try this design on the free square</button>
+    <button type="button" class="text-btn recalled" id="reset-demo" hidden>Reset demo square</button>
     <button type="button" class="text-btn recalled" id="last-proof" hidden>Open last demo proof</button>
   </div>
   <div id="receipt" hidden>
     <p class="eyebrow" id="receipt-mode"></p><h2 id="receipt-title" tabindex="-1">Your proof is ready.</h2><p id="receipt-message"></p>
     <div class="proof-file"><div class="file-bar"><span aria-hidden="true">▤</span> README.md</div><div class="file-body" id="receipt-ad"></div></div>
     <canvas id="postcard" hidden role="img"></canvas><p id="postcard-status" role="status"></p>
-    <div class="receipt-actions"><button type="button" id="see-tile" class="button dark">View on the wall</button><button class="button blue" id="save-card" hidden>Save billboard postcard</button><button class="button light" id="download">Download README proof</button><button class="button light" id="edit">Edit placement</button><a class="button blue" id="live-readme" hidden>Open repository</a></div>
+    <div class="receipt-actions"><button type="button" id="see-tile" class="button dark">View on the wall</button><button class="button blue" id="save-card" hidden>Save billboard postcard</button><button class="button light" id="download">Download README proof</button><button class="button light" id="edit">Edit demo</button><button class="button light" id="sponsor-proof">Sponsor with this design</button><a class="button blue" id="live-readme" hidden>Open repository</a></div>
   </div>
 </dialog>
 <dialog id="wall-detail" aria-labelledby="detail-title"><div class="dialog-top"><p class="eyebrow"><span class="line"></span> Sponsor wall / <span id="detail-kicker"></span></p><button type="button" id="detail-close" class="close" aria-label="Close wall details">×</button></div><h2 id="detail-title" tabindex="-1"></h2><div id="detail-body"></div></dialog>

@@ -8,7 +8,7 @@ import { parseConfig } from '../.sponsor-kit/config.mjs';
 
 const { doc, config } = parseConfig(await readFile('sponsors.yml','utf8'));
 const { project, repository, description, checkout_origin } = config;
-const catalog = {project, repository, description, checkout_origin: checkout_origin ? new URL(checkout_origin).origin : '', tiers:config.tiers.map(({sponsors, ...tier}) => tier)};
+const catalog = {project, repository, description, house_ads: config.house_ads || [], checkout_origin: checkout_origin ? new URL(checkout_origin).origin : '', tiers:config.tiers.map(({sponsors, ...tier}) => tier)};
 await mkdir('dist',{recursive:true});
 await cp('site','dist',{recursive:true});
 await cp('.sponsor-kit/placement.mjs','dist/placement.mjs');
@@ -25,6 +25,9 @@ const files = ['.sponsor-kit','.github/workflows/sponsors.yml','site','scripts',
 try {
   for (const file of files) await cp(file, join(stage,file), {recursive:true,filter:source=>!source.split('/').some(name=>['node_modules','.DS_Store'].includes(name))});
   await cp('.sponsor-kit/readme-instructions.md',join(stage,'AGENTS.md'));
+  doc.delete('house_ads');
+  doc.delete('readme_branch');
+  doc.set('repository','sponsor-kit');
   doc.set('checkout_origin','');
   doc.set('cta_url','');
   doc.get('tiers').items.forEach((_,i)=>doc.setIn(['tiers',i,'sponsors'],[]));

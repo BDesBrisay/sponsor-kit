@@ -110,6 +110,7 @@ for (const mode of ['standalone','network']) test(mode+' checkout, fee allocatio
   const call=async(path,options={})=>worker.fetch(new Request('https://worker.example.com'+path,options),env);
   const checkout=async(ad)=>call('/checkout',{method:'POST',headers:{Origin:'https://desk.example.org','Content-Type':'application/json'},body:JSON.stringify(ad)});
   assert.equal((await checkout({...draft,price:1})).status,400);
+  assert.equal((await checkout({...draft,tile:0})).status,400);
   assert.equal((await checkout(draft)).status,200);
   const ts=Math.floor(Date.now()/1000);
   async function notify(snapshot,signature=true,account=env.STRIPE_CONNECTED_ACCOUNT){
@@ -130,7 +131,8 @@ for (const mode of ['standalone','network']) test(mode+' checkout, fee allocatio
   assert.equal(paid.maintainer_cents,paid.paid_cents-paid.platform_fee_cents);
   assert.ok(!remote.includes(id));assert.ok(remote.includes('Concurrent sponsor'));
   const status=await call('/status?session_id='+id,{headers:{Origin:'https://desk.example.org'}});
-  assert.deepEqual(await status.json(),{paid:true,recorded:true,tile:2,repository:'https://github.com/owner/project#project-sponsors'});
+  const branch=parseConfig(source).config.readme_branch;
+  assert.deepEqual(await status.json(),{paid:true,recorded:true,tile:2,repository:'https://github.com/owner/project' + (branch ? '/blob/'+branch+'/README.md' : '') + '#project-sponsors'});
   const feed = await (await call('/wall',{headers:{Origin:'https://desk.example.org'}})).json();
   assert.equal(feed.grossCents,tier.price_usd*100);
   assert.equal(feed.placements.find(p=>p.name===draft.name).tile,2);

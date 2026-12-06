@@ -11,6 +11,11 @@ export function parseConfig(raw) {
   if (config.checkout_origin && httpsUrl(config.checkout_origin, 'checkout') !== new URL(config.checkout_origin).origin + '/') throw new Error('checkout_origin must be an HTTPS origin.');
   if (config.funding_goal_usd != null && (!Number.isSafeInteger(config.funding_goal_usd) || config.funding_goal_usd < 1)) throw new Error('The funding goal must be a positive whole dollar amount.');
   if (config.restore_readme_section != null && typeof config.restore_readme_section !== 'boolean') throw new Error('restore_readme_section must be true or false.');
+  if (config.house_ads != null) {
+    if (!Array.isArray(config.house_ads)) throw new Error('house_ads must be a list.');
+    config.house_ads = config.house_ads.map(ad => advertiser(ad, 'feature'));
+  }
+  if (config.readme_branch && !/^[a-zA-Z0-9._-]+$/.test(config.readme_branch)) throw new Error('Use a simple branch name for the project README.');
   const ids = new Set();
   if (!Array.isArray(config.tiers) || !config.tiers.length) throw new Error('Configure at least one tier.');
   for (const tier of config.tiers) {

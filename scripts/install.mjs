@@ -35,6 +35,7 @@ for (const name of files) {
 if (previousConfig === null) {
   const {doc} = parseConfig(await readFile(join(kit,'sponsors.yml'),'utf8'));
   doc.set('project',basename(target)); doc.set('repository',basename(target));
+  doc.delete('house_ads'); doc.delete('readme_branch');
   doc.set('cta_url',''); doc.set('checkout_origin','');
   doc.set('description','Independent software supported by README sponsorships.');
   doc.get('tiers').items.forEach((_,i)=>doc.setIn(['tiers',i,'sponsors'],[]));

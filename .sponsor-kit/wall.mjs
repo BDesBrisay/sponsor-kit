@@ -34,6 +34,6 @@ export function projectWall(config, repository = config.repository, now = Date.n
     used.add(entry.tile);
   }
   const slug = /^[\w.-]+\/[\w.-]+$/.test(repository) ? repository : null;
-  return {project:config.project, repository, readme:slug ? 'https://github.com/' + slug + '#project-sponsors' : null,
+  return {project:config.project, repository, readme:slug ? 'https://github.com/' + slug + (config.readme_branch ? '/blob/' + config.readme_branch + '/README.md' : '') + '#project-sponsors' : null,
     goalUsd:config.funding_goal_usd || 1000, grossCents, placements};
 }

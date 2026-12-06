@@ -85,7 +85,7 @@ async function checkout(request, env) {
   success.hash = '';
   success.search = '?session_id={CHECKOUT_SESSION_ID}';
   const cancel = new URL(env.SITE_URL);
-  cancel.hash = 'studio';
+  cancel.hash = 'purchase';
   const params = new URLSearchParams({
     mode:'payment', success_url:success.href.replace('%7BCHECKOUT_SESSION_ID%7D','{CHECKOUT_SESSION_ID}'), cancel_url:cancel.href,
     'payment_method_types[0]':'card', 'line_items[0][quantity]':'1',
@@ -149,7 +149,8 @@ export default {
     const cors = {'Access-Control-Allow-Origin':origin, 'Access-Control-Allow-Methods':'POST, GET, OPTIONS', 'Access-Control-Allow-Headers':'Content-Type','Vary':'Origin'};
     try {
       if (url.pathname === '/webhook' && request.method === 'POST') return await webhook(request, env);
-      if (request.headers.get('Origin') !== origin) return json({error:'Unknown storefront.'},403);
+      const sameOriginRead = request.method === 'GET' && url.origin === origin && !request.headers.has('Origin');
+      if (!sameOriginRead && request.headers.get('Origin') !== origin) return json({error:'Unknown storefront.'},403);
       if (request.method === 'OPTIONS') return new Response(null,{status:204,headers:cors});
       const { success } = await env.REQUEST_LIMIT.limit({key:request.headers.get('CF-Connecting-IP') || 'local'});
       if (!success) return json({error:'Too many requests. Try again in a minute.'},429,cors);
@@ -166,7 +167,7 @@ export default {
         const hash = await digest(id);
         const {config} = await repository(env);
         const sponsor = config.tiers.flatMap(t=>t.sponsors).find(s=>s.id===hash);
-        return json({paid:session.payment_status === 'paid', recorded:Boolean(sponsor), ...(sponsor?.wall_tile && {tile:sponsor.wall_tile}), repository:'https://github.com/' + env.GITHUB_REPOSITORY + '#project-sponsors'},200,cors);
+        return json({paid:session.payment_status === 'paid', recorded:Boolean(sponsor), ...(sponsor?.wall_tile && {tile:sponsor.wall_tile}), repository:projectWall(config,env.GITHUB_REPOSITORY).readme},200,cors);
       }
       return json({error:'Unknown route.'},404,cors);
     } catch (error) {

@@ -10,12 +10,21 @@ const dialog = $('#studio');
 const form = $('#ad-form');
 const tierSelect = $('#tier');
 const fields = ['name','url','logo','blurb'];
-const demo = !config.checkout_origin;
+let intent = 'purchase';
+const draftKey = () => intent === 'demo' ? 'demo-draft' : 'purchase-draft';
 const price = value => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(value);
 const selected = () => config.tiers.find(t => t.id === tierSelect.value);
 const ns = 'sponsor-kit:' + location.pathname + ':' + config.repository;
 const storage = {
-  get(key) { try { return JSON.parse(localStorage.getItem(ns + key)); } catch { return null; } },
+  get(key) {
+    try {
+      const value = localStorage.getItem(ns + key);
+      if (value !== null) return JSON.parse(value);
+      if (key === 'wall-previews' && config.repository === 'BDesBrisay/sponsor-kit')
+        return JSON.parse(localStorage.getItem('sponsor-kit:' + location.pathname + ':sponsor-kit' + key));
+    } catch { /* ignore unavailable browser storage */ }
+    return null;
+  },
   set(key, value) { try { localStorage.setItem(ns + key, JSON.stringify(value)); } catch { /* preview still works */ } }
 };
 const proofKey = ['tier', ...fields];
@@ -26,10 +35,13 @@ const art = {
 };
 const money = cents => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:cents % 100 ? 2 : 0}).format(cents/100);
 const formatStats = {link:'1 linked name',logo:'Logo up to 32 px tall',feature:'48 px logo + 90-character tagline'};
-const agentPrompt = 'Set up Sponsor Kit in this repository using the MIT template at https://github.com/BDesBrisay/sponsor-kit. Clone the kit to a separate folder, run npm run setup there, then node scripts/install.mjs with this repo as the target. Configure sponsors.yml for this project, preserve its README and existing AGENTS.md instructions, and run the README updater. Leave payments in demo mode until I supply a checkout configuration.';
+const agentPrompt = 'Set up Sponsor Kit in this repository using the MIT template at https://github.com/BDesBrisay/sponsor-kit. Clone the kit to a separate folder, run npm run setup there, then node scripts/install.mjs with this repo as the target. Configure sponsors.yml for this project, preserve its README and existing AGENTS.md instructions, and run the README updater. Keep the free square available and enable paid checkout only with my merchant configuration.';
 const buttonText = {link:'Design text link', logo:'Design nameplate', feature:'Design billboard'};
 let chosenTile = null;
-const wall = mountWall(config,storage,(tier,tile)=>openEditor({...storage.get('draft'),tier,tile}));
+const wall = mountWall(config,storage,(tier,tile,path='purchase',creative=null)=>{
+  const saved = path==='demo' ? storage.get('demo-draft') : storage.get('purchase-draft');
+  openEditor({...saved,...creative,tier:creative?.tier || tier || saved?.tier,tile},path);
+});
 let activeProof = null;
 let requestId = crypto.randomUUID();
 let pending = false;
@@ -71,7 +83,7 @@ function buildCards() {
     const card = document.createElement('article');
     card.className = 'card';
     card.innerHTML = '<div class="swatch ' + tier.format + '" aria-hidden="true"><div class="sample ' + tier.format + '">' + art[tier.format] + '</div></div><div class="card-body"><div class="card-head"><h3>' + escapeHtml(tier.name) + '</h3><span class="price">' + price(tier.price_usd) + '</span></div><p>' + escapeHtml(tier.description) + '</p><dl class="rate-stats"><div><dt>README credit</dt><dd>' + formatStats[tier.format] + '</dd></div><div><dt>Daily equivalent</dt><dd>' + money(Math.round(tier.price_usd*100/tier.days)) + '/day</dd></div></dl><div class="card-bottom"><small>' + tier.days + '-day run</small><button type="button">' + buttonText[tier.format] + '</button></div></div>';
-    card.querySelector('button').addEventListener('click', () => openEditor({...storage.get('draft'), tier:tier.id}));
+    card.querySelector('button').addEventListener('click', () => openEditor({...storage.get('purchase-draft'), tier:tier.id}));
     $('#cards').append(card);
   }
 }
@@ -99,18 +111,24 @@ function updateProof() {
   if (img) { img.referrerPolicy='no-referrer'; img.addEventListener('error', () => {img.replaceWith(document.createTextNode('Logo could not load'));}); }
   renderPreviewMode(sample,tier);
   $('#proof-tier').textContent = tier.name;
-  $('#summary').textContent = price(tier.price_usd) + ' USD · ' + tier.days + ' days · One time';
-  $('#buy').textContent = demo ? 'Try demo checkout' : 'Continue to Stripe';
-  $('#mode-note').textContent = demo ? 'Demo checkout places your ad on this browser’s wall. No payment is collected.' : 'Stripe handles payment. Your ad is recorded after payment clears.';
-  $('#last-proof').hidden = !demo || !storage.get('receipt');
+  const demo = intent === 'demo';
+  $('#summary').textContent = (demo ? 'Sample rate · ' : '') + price(tier.price_usd) + ' USD · ' + tier.days + ' days';
+  $('#buy').textContent = demo ? 'Apply to demo square' : config.checkout_origin ? 'Continue to Stripe' : 'Paid checkout opens soon';
+  $('#buy').disabled = pending || (!demo && !config.checkout_origin);
+  $('#mode-note').textContent = demo ? 'Free to try. Your design stays in this browser.' : config.checkout_origin ? 'One payment reserves a wall tile and its matching README credit.' : 'The publisher is connecting payments. You can save your design or try the free square today.';
+  $('#last-proof').hidden = !demo || !storage.get('demo-square');
+  $('#reset-demo').hidden = !demo || !storage.get('demo-square');
+  $('#try-demo').hidden = demo;
 }
-function openEditor(values = {}, mode = 'readme') {
-  previewMode = mode;
+function openEditor(values = {}, path = 'purchase') {
+  if (pending) return;
+  intent = path === 'demo' ? 'demo' : 'purchase';
+  previewMode = 'readme';
   values ||= {};
   const preferred = Number(values.tile);
-  chosenTile = wall.nextTile(validTile(preferred) ? preferred : undefined);
-  $('#tile-context').textContent = 'Tile ' + String(chosenTile).padStart(3,'0') + ' on the wall + a credit in ' + config.project + '’s README. If two payments arrive together, the next open tile goes to the second sponsor.';
-  if (pending) return;
+  chosenTile = intent === 'demo' ? 0 : wall.nextTile(validTile(preferred) ? preferred : undefined);
+  $('#studio-title').textContent = intent === 'demo' ? 'Try the demo square.' : 'Design your spot.';
+  $('#tile-context').textContent = intent === 'demo' ? 'Design a README credit and billboard, then see them on the free square.' : 'Tile ' + String(chosenTile).padStart(3,'0') + ' on the wall and a credit in ' + config.project + '’s README. If this tile sells during checkout, you get the next open tile.';
   clearTimeout(statusTimer);
   const tier = config.tiers.find(t => t.id === values.tier) || config.tiers.find(t => t.format === 'feature') || config.tiers[0];
   tierSelect.value = tier.id;
@@ -132,7 +150,7 @@ function readyAd() {
 function shareUrl(ad,tier) {
   const url = new URL(location.href);
   url.search = '';
-  url.hash = 'proof?' + new URLSearchParams({tier:tier.id,tile:chosenTile,...ad}).toString();
+  url.hash = 'proof?' + new URLSearchParams({tier:tier.id,tile:chosenTile,intent,...ad}).toString();
   return url.href;
 }
 function displayReceipt() {
@@ -145,15 +163,17 @@ function displayReceipt() {
 }
 function demoReceipt(record) {
   const tier = config.tiers.find(t=>t.id === record?.tier);
-  if (!tier) return openEditor();
+  if (!tier) return openEditor({},'demo');
   activeProof = record;
-  $('#see-tile').hidden = !record.tile;
-  $('#receipt-mode').textContent = 'Demo checkout / Local proof';
-  $('#receipt-title').textContent = 'Your spot, in print.';
+  $('#see-tile').hidden = false;
+  $('#receipt-ad').parentElement.hidden = false;
+  $('#receipt-mode').textContent = 'Demo square / Local proof';
+  $('#receipt-title').textContent = 'Your demo square is ready.';
   $('#receipt-message').textContent = 'This is how ' + record.ad.name + ' would appear in ' + config.project + ' for a ' + tier.days + '-day run. This demo saved your proof in this browser. No charge or repository change was made.';
   $('#receipt-ad').innerHTML = '<small>Project sponsors</small><h3>' + escapeHtml(tier.name) + '</h3>' + placementHtml(record.ad,tier.format);
   const a = $('#receipt-ad a');
   a.target = '_blank'; a.rel = 'noopener noreferrer';
+  $('#sponsor-proof').hidden = false;
   $('#download').hidden = false; $('#edit').hidden = false; $('#live-readme').hidden = true;
   $('#postcard').hidden = true;
   $('#save-card').hidden = true;
@@ -168,8 +188,10 @@ function demoReceipt(record) {
 }
 function openFromLocation() {
   if (location.hash.startsWith('#proof?')) {
-    openEditor(Object.fromEntries(new URLSearchParams(location.hash.slice(7))));
-  } else if (location.hash === '#studio') openEditor(storage.get('draft'));
+    const proof=Object.fromEntries(new URLSearchParams(location.hash.slice(7)));
+    openEditor(proof,proof.intent==='purchase' ? 'purchase' : 'demo');
+  } else if (location.hash === '#demo') openEditor(storage.get('demo-square') || storage.get('demo-draft'),'demo');
+  else if (['#studio','#purchase'].includes(location.hash)) openEditor(storage.get('purchase-draft'));
 }
 async function checkout(event) {
   event.preventDefault();
@@ -177,11 +199,12 @@ async function checkout(event) {
   const ad = readyAd();
   if (!ad) return;
   const tier = selected();
-  if (demo) {
-    const placed = wall.addPreview(ad,tier,chosenTile);
-    const receipt = {tier:tier.id,ad,tile:placed.tile};
-    storage.set('receipt',receipt); demoReceipt(receipt); return;
+  if (intent === 'demo') {
+    wall.addPreview(ad,tier);
+    demoReceipt({tier:tier.id,ad,tile:0}); return;
   }
+  if (!config.checkout_origin) return;
+  storage.set('purchase-draft',draft());
   pending = true;
   $('#buy').disabled = true;
   $('#buy').textContent = 'Opening Stripe…';
@@ -198,6 +221,8 @@ async function checkout(event) {
   }
 }
 async function showStatus(id, tries = 0) {
+  activeProof=null;
+  $('#sponsor-proof').hidden = true;
   $('#download').hidden = true; $('#edit').hidden = true; $('#live-readme').hidden = true;
   $('#receipt-ad').parentElement.hidden = true;
   $('#postcard').hidden = true; $('#save-card').hidden = true; $('#postcard-status').textContent = '';
@@ -245,15 +270,24 @@ $('#agent-copy').addEventListener('click',async()=>{
 });
 $('.repo-name').textContent = config.repository;
 $('.repo-desc').textContent = config.description;
-form.addEventListener('input', () => { requestId = crypto.randomUUID(); storage.set('draft',draft()); $('#feedback').replaceChildren(); updateProof(); });
+form.addEventListener('input', () => { requestId = crypto.randomUUID(); storage.set(draftKey(),draft()); $('#feedback').replaceChildren(); updateProof(); });
 form.addEventListener('submit',checkout);
-document.querySelectorAll('[data-studio]').forEach(button=>button.addEventListener('click',()=>openEditor(storage.get('draft'))));
-$('#last-proof').addEventListener('click',()=>demoReceipt(storage.get('receipt')));
-$('#edit').addEventListener('click',()=>openEditor({tier:activeProof.tier,...activeProof.ad}));
+document.querySelectorAll('[data-studio]').forEach(button=>button.addEventListener('click',()=>openEditor(storage.get('purchase-draft'))));
+$('#try-demo').addEventListener('click',()=>openEditor(draft(),'demo'));
+$('#last-proof').addEventListener('click',()=>{
+  const ad=storage.get('demo-square');
+  if (ad) demoReceipt({tier:ad.tier,ad,tile:0});
+});
+$('#reset-demo').addEventListener('click',()=>{
+  wall.clearDemo();storage.set('demo-draft',null);openEditor({},'demo');
+  $('#feedback').textContent='Your free square has been reset.';
+});
+$('#sponsor-proof').addEventListener('click',()=>openEditor({tier:activeProof.tier,...activeProof.ad},'purchase'));
+$('#edit').addEventListener('click',()=>openEditor({tier:activeProof.tier,...activeProof.ad},'demo'));
 $('#memo').addEventListener('click',async () => {
   const ad = readyAd(); if (!ad) return;
   const tier = selected();
-  const memo = ['Budget request — ' + config.project + ' wall + README sponsorship', ad.name + ' · ' + tier.name, price(tier.price_usd) + ' USD once for ' + tier.days + ' days.', 'Deliverable: ' + tier.description, 'Destination: ' + ad.url, 'Review the exact design: ' + shareUrl(ad,tier), ...(demo ? ['This storefront is in demo mode.'] : [])].join('\n');
+  const memo = ['Budget request — ' + config.project + ' wall + README sponsorship', ad.name + ' · ' + tier.name, price(tier.price_usd) + ' USD once for ' + tier.days + ' days.', 'Deliverable: ' + tier.description, 'Destination: ' + ad.url, 'Review the exact design: ' + shareUrl(ad,tier), ...(intent==='demo' ? ['This design is a free demo proof.'] : [])].join('\n');
   try { await navigator.clipboard.writeText(memo); $('#feedback').textContent='Budget memo copied with a link to this proof.'; }
   catch { const box=document.createElement('textarea');box.readOnly=true;box.value=memo;box.setAttribute('aria-label','Budget memo');$('#feedback').textContent='Copy your budget memo below.';$('#feedback').append(box);box.focus();box.select(); }
 });
@@ -275,8 +309,8 @@ $('#download').addEventListener('click',() => {
   const url=URL.createObjectURL(new Blob([content],{type:'text/markdown'}));const a=document.createElement('a');a.href=url;a.download='README-proof.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('.close').addEventListener('click',()=>dialog.close());
-dialog.addEventListener('close',()=>{clearTimeout(statusTimer);$('#receipt-ad').parentElement.hidden=false;if (location.hash.startsWith('#proof?') || location.hash === '#studio') history.replaceState(null,'',location.pathname + location.search);});
+dialog.addEventListener('close',()=>{clearTimeout(statusTimer);$('#receipt-ad').parentElement.hidden=false;if (location.hash.startsWith('#proof?') || ['#studio','#purchase','#demo'].includes(location.hash)) history.replaceState(null,'',location.pathname + location.search);});
 window.addEventListener('hashchange', openFromLocation);
 window.addEventListener('pageshow', () => { if (pending) { pending=false; $('#buy').disabled=false;updateProof(); } });
 const sessionId = new URLSearchParams(location.search).get('session_id');
-if (!demo && sessionId) showStatus(sessionId); else openFromLocation();
+if (config.checkout_origin && sessionId) showStatus(sessionId); else openFromLocation();

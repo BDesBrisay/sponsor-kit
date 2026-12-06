@@ -16,7 +16,7 @@ const samples = {link:'brand.dev',logo:'Your logo.',feature:'Ad space.'};
 
 export function mountWall(config, storage, design) {
   let data = {project:config.project,repository:config.repository,goalUsd:1000,grossCents:0,placements:[]};
-  let previews = [];
+  let preview = null;
   let sheet = 0;
   let notice = '';
   let loaded = false;
@@ -26,36 +26,32 @@ export function mountWall(config, storage, design) {
 
   function records() {
     const actual = data.placements.filter(p=>activeSponsor(p));
-    const occupied = new Set(actual.map(p=>p.tile).filter(Boolean));
-    const visible = previews.filter(p=>activeSponsor(p)).map(p=>{
-      const tile = availableTile(occupied,p.tile);
-      occupied.add(tile);
-      return {...p,tile};
-    });
-    return [...actual,...visible];
+    return preview ? [...actual,preview] : actual;
   }
-  function used() { return new Set(records().map(p=>p.tile).filter(Boolean)); }
-  function nextTile(wanted) { return availableTile(used(),wanted); }
-  function loadPreviews() {
-    if (live) return [];
-    const stored = storage.get('wall-previews');
-    if (!Array.isArray(stored)) return [];
-    return stored.flatMap(p=>{
-      try {
-        const tier = config.tiers.find(t=>t.id === p.tier);
-        if (!tier || !validTile(p.tile) || typeof p.key !== 'string' || !p.expires_at || !activeSponsor(p)) return [];
-        return [{...advertiser(p,tier.format),kind:'preview',tier:tier.id,tierName:tier.name,format:tier.format,tile:p.tile,key:p.key,expires_at:p.expires_at}];
-      } catch { return []; }
-    });
+  function nextTile(wanted) { return availableTile(new Set(records().map(p => p.tile)), wanted); }
+  function loadPreview() {
+    const stored = storage.get('demo-square');
+    const legacy = storage.get('wall-previews');
+    try {
+      const record = stored || (Array.isArray(legacy) && legacy.findLast(p => p && activeSponsor(p)));
+      if (!record) return null;
+      const tier = config.tiers.find(t => t.id === record.tier);
+      const result = previewRecord(advertiser(record,tier.format),tier);
+      storage.set('wall-previews',null);
+      storage.set('demo-square',result);
+      return result;
+    } catch { return null; }
   }
-  function addPreview(ad,tier,wanted) {
-    const tile = nextTile(wanted);
-    const record = {...ad,tier:tier.id,tierName:tier.name,format:tier.format,kind:'preview',tile,key:crypto.randomUUID(),expires_at:new Date(Date.now()+tier.days*86400000).toISOString()};
-    previews.push(record);
-    storage.set('wall-previews',previews);
-    sheet = Math.floor((tile - 1) / sheetSize);
-    render();
-    return record;
+  function previewRecord(ad,tier) {
+    return {...ad,tier:tier.id,tierName:tier.name,format:tier.format,kind:'preview',tile:0};
+  }
+  function addPreview(ad,tier) {
+    preview=previewRecord(ad,tier);
+    storage.set('demo-square',preview); sheet=0; render();
+    return preview;
+  }
+  function editDemo() {
+    design(preview?.tier,0,'demo',preview);
   }
   function openDetail(title,kicker) {
     byId('detail-title').textContent=title; byId('detail-kicker').textContent=kicker;
@@ -106,15 +102,12 @@ export function mountWall(config, storage, design) {
     body.append(actions);
   }
   function showEntry(p) {
-    const house=p.kind==='house', preview=p.kind==='preview';
-    const body=openDetail(p.name,house?'House ad':(preview?'Local preview / ':'')+'Tile '+label(p.tile));
-    const summary=house?'This unpaid house ad promotes the project that runs the wall.':preview?'This demo placement appears only in this browser.':'The project’s sponsor list supplies this placement to the wall and its README.';
+    const house=p.kind==='house';
+    const body=openDetail(p.name,house?'House ad':'Sponsor · Tile '+label(p.tile));
+    const summary=house?'This unpaid house ad promotes the project that runs the wall.':'The project’s sponsor list supplies this placement to the wall and its README.';
     body.append(tag('p','detail-copy',summary),tag('p','','Project · '+data.project));
     if (p.blurb) body.append(tag('p','detail-copy',p.blurb));
     const actions=tag('div','detail-actions');actions.append(link(house?'Visit project':'Visit sponsor',p.url),action('View README section',showReadme));
-    if (preview) actions.append(action('Remove local preview',()=>{
-      previews=previews.filter(old=>old.key!==p.key);storage.set('wall-previews',previews);detail.close();render();
-    }));
     body.append(actions);
   }
   function houseCard(p) {
@@ -135,9 +128,32 @@ export function mountWall(config, storage, design) {
     const fg=tag('span','house-fg');fg.append(tag('span','house-name',p.name),tag('span','house-label','House ad · unpaid'));card.append(fg);card.onclick=()=>showEntry(p);
     return card;
   }
+  function demoButton() {
+    const button=tag('button','wall-tile demo-square');
+    button.type='button';button.dataset.kind='demo';button.dataset.tile='0';
+    button.append(tag('span','tile-label','Demo · free'),tag('span','tile-main',preview?.name || 'Your ad here.'),tag('span','tile-sub',preview ? 'Edit your square' : 'Try this square'));
+    button.onclick=editDemo;
+    return button;
+  }
+  function promotionButton(number,ad,tier) {
+    const button=tag('button','wall-tile');
+    button.type='button';button.dataset.kind='promotion';button.dataset.tile=number;
+    const head=tag('span','tile-label');head.append(tag('span','',label(number)),tag('span','','House ad'));
+    button.append(head,tag('strong','tile-main',ad.name),tag('span','tile-sub',ad.blurb || 'Visit project'));
+    button.onclick=()=>{
+      const body=openDetail(ad.name,'House ad · Tile '+label(number));
+      body.append(tag('p','detail-copy',ad.blurb),tag('p','','This publisher promotion runs while tile '+label(number)+' is available to sponsor.'));
+      const actions=tag('div','detail-actions');
+      actions.append(link('Visit '+ad.name,ad.url),action('Sponsor this tile',()=>{detail.close();design(tier.id,number,'purchase');}));
+      body.append(actions);
+    };
+    return button;
+  }
   function tileButton(number,p) {
     const tier=config.tiers[(number-1)%config.tiers.length];
-    const button=tag('button','wall-tile');button.type='button';button.dataset.kind=p?.kind || 'open';button.dataset.format=p?.format || tier.format;
+    const promo=config.house_ads?.[number-1];
+    if (!p && promo) return promotionButton(number,promo,tier);
+    const button=tag('button','wall-tile');button.type='button';button.dataset.tile=number;button.dataset.kind=p?.kind || 'open';button.dataset.format=p?.format || tier.format;
     button.style.setProperty('--tile-bg',palette[(number-1)%palette.length]);
     const head=tag('span','tile-label');head.append(tag('span','',label(number)),tag('span','',p?(p.kind==='preview'?'Preview':'Sponsor'):'Open +'));
     const title=tag('span','tile-main',p?.name || samples[tier.format]);
@@ -153,7 +169,7 @@ export function mountWall(config, storage, design) {
     const assigned=new Map(entries.filter(p=>p.tile).map(p=>[p.tile,p]));
     let last=availableTile(new Set(assigned.keys()));
     for (const tile of assigned.keys()) last=Math.max(last,tile);
-    const pages=Math.ceil(last/sheetSize);sheet=Math.max(0,Math.min(sheet,pages-1));
+    const pages=Math.floor(Math.max(last,config.house_ads?.length || 0)/sheetSize)+1;sheet=Math.max(0,Math.min(sheet,pages-1));
     byId('funded-project').textContent=data.project;
     byId('fund-total').textContent=usd(data.grossCents);
     byId('fund-goal').textContent=' / '+usd(data.goalUsd*100);
@@ -163,10 +179,10 @@ export function mountWall(config, storage, design) {
     byId('wall-caption').textContent=sponsors+' active sponsor'+(sponsors===1?'':'s');
     byId('wall-houses').replaceChildren(...entries.filter(p=>p.kind==='house').map(houseCard));
     byId('wall-tiles').replaceChildren(...Array.from({length:sheetSize},(_,i)=>{
-      const number=sheet*sheetSize+i+1;return tileButton(number,assigned.get(number));
+      const number=sheet*sheetSize+i;return number ? tileButton(number,assigned.get(number)) : demoButton();
     }));
     byId('wall-pager').hidden=pages<2;byId('wall-prev').disabled=!sheet;byId('wall-next').disabled=sheet>=pages-1;
-    byId('wall-note').textContent=notice || (live?'Confirmed sponsorships update the wall. House ads are unpaid.':'Demo wall · Try an open tile. Your preview stays in this browser and adds $0 to funding.');
+    byId('wall-note').textContent=notice || (live?'Paid placements fund the project. House ads fill unsold tiles.':'House ads fill unsold tiles. Paid checkout is awaiting activation.');
   }
   async function refresh() {
     if(refreshing)return;refreshing=true;
@@ -186,11 +202,13 @@ export function mountWall(config, storage, design) {
   byId('wall-readme').onclick=showReadme;
   byId('detail-close').onclick=()=>detail.close();
   byId('wall-prev').onclick=()=>{sheet--;render();};byId('wall-next').onclick=()=>{sheet++;render();};
-  previews=loadPreviews();refresh();
+  preview=loadPreview();refresh();
   const timer=setInterval(()=>{if(!document.hidden){if(live)refresh();else render();}},60000);
   window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
-  return {addPreview,nextTile,refresh,focusTile(number){
-    if(validTile(number))sheet=Math.floor((number-1)/sheetSize);render();byId('wall').scrollIntoView({block:'start'});
-    const tile=byId('wall-tiles').children[(number-1)%sheetSize];if(tile)tile.focus({preventScroll:true});
+  return {addPreview,nextTile,refresh,
+    clearDemo(){preview=null;storage.set('demo-square',null);storage.set('wall-previews',null);render();},
+    focusTile(number){
+    if(number===0 || validTile(number))sheet=Math.floor(number/sheetSize);render();byId('wall').scrollIntoView({block:'start'});
+    const tile=byId('wall-tiles').querySelector('[data-tile="'+number+'"]');if(tile)tile.focus({preventScroll:true});
   }};
 }

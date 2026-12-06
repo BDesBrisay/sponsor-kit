@@ -1,10 +1,10 @@
 # Sponsor Kit
 
-Sponsor an open-source project by buying a numbered homepage tile and an ad in its GitHub README. Each maintainer controls the sponsor list, the storefront, and the Stripe account. This edition includes a working local demo and an optional payment Worker for one repository.
+Sponsor an open-source project by buying a numbered homepage tile and an ad in its GitHub README. Each maintainer controls the sponsor list, the storefront, and the Stripe account. The free demo square and the numbered paid inventory share one storefront.
 
 [Try the public demo](https://sponsor-kit-ad-desk.hellogoodbyetomorrow.chatgpt.site/) · [Use this GitHub template](https://github.com/BDesBrisay/sponsor-kit/generate)
 
-Maintainers can run the standalone kit with zero platform fee. The optional network checkout splits a sale 90% to the repository maintainer and 10% to Sponsor Kit before payment processing fees and refunds. A $100 placement allocates $90 and $10 respectively. The public demo takes no payments.
+Maintainers can run the standalone kit with zero platform fee. The optional network checkout splits a sale 90% to the repository maintainer and 10% to Sponsor Kit before payment processing fees and refunds. A $100 placement allocates $90 and $10 respectively.
 
 ## Try the ad desk
 
@@ -16,19 +16,19 @@ npm run build
 npm start
 ```
 
-Open [the local storefront](http://127.0.0.1:4173). Choose **Design billboard**, enter a company name and an HTTPS website, and add an optional logo or tagline. **Copy budget memo** gives you a purchasing brief and a link that opens the same design. **Save billboard postcard** puts the company name on a photographed roadside billboard and exports the design as a PNG. **Try demo checkout** saves a local proof you can edit, reopen, or download as Markdown. Proof links on privately hosted sites inherit that site's access restrictions.
+Open [the local storefront](http://127.0.0.1:4173). Choose the blue **Demo** square, enter a company name and an HTTPS website, and add an optional logo or tagline. **Copy budget memo** gives you a purchasing brief and a link that opens the same design. **Save billboard postcard** puts the company name on a photographed roadside billboard and exports the design as a PNG. **Apply to demo square** saves a local proof you can edit, reopen, or download as Markdown. Proof links on privately hosted sites inherit that site's access restrictions.
 
-Demo mode is selected by an empty `checkout_origin`. A live store requires the payment setup below. The sample rate card uses $25, $100, and $250 one-time, nonexclusive placements for 30 days. Every purchase gets the full term. There are no subscriptions or guaranteed traffic figures.
+The demo square is always free. A connected store also sells numbered tiles. Until a checkout is configured, visitors can prepare creative and save proofs. The sample rate card uses $25, $100, and $250 one-time, nonexclusive placements for 30 days. Every purchase gets the full term. There are no subscriptions or guaranteed traffic figures.
 
 ## The Open Source Wall
 
 Each wall supports one repository. A sponsor picks an open tile, sees the price and term, and designs the credit that goes in the README. Six tiles make a sheet. Additional sheets open as the wall fills. If two completed checkouts select the same tile, GitHub commit ordering awards the preferred position to the first and the next available position to the second.
 
-The hosted Sponsor Kit edition features its own unpaid house ad on the homepage and in its README. Maintainers can mark an entry with `kind: house` to do the same. The downloadable template starts with empty sponsor lists. Set `repository` to `owner/repo` to link the wall to GitHub. Without that slug, the static wall includes a download of the project README generated at build time.
+The public wall carries its own unpaid billboard and fills unclaimed numbered tiles with publisher projects from the optional `house_ads` list. The first list item fills tile 001. A purchased creative takes over its numbered tile until expiry. These fallback promotions appear only on the wall. Maintainers can mark an entry with `kind: house` to do the same. The downloadable template starts with empty sponsor lists. Set `repository` to `owner/repo` to link the wall to GitHub. Without that slug, the static wall includes a download of the project README generated at build time.
 
 The default first funding goal is $1,000. Change `funding_goal_usd` in the repository to set your own. Progress measures gross payments recorded by this version of the checkout, before fees and refunds. House ads, manual credits, and local previews contribute zero. Expired ads leave the wall and README, while their recorded payments still count toward the goal.
 
-The build writes a static wall snapshot. A connected store reads the Worker's `GET /wall` feed on load, after a successful purchase, and about once a minute while the page is visible. New sponsors appear without a storefront rebuild. An empty `checkout_origin` enables the local demo. Complete demo checkout and choose **View on the wall** to inspect the tile and preview its README credit.
+The build writes a static wall snapshot. A connected store reads the Worker's `GET /wall` feed on load, after a successful purchase, and about once a minute while the page is visible. New sponsors appear without a storefront rebuild. Apply a design to the blue demo square and choose **View on the wall** to see it. Editing it replaces the same local proof. Its creative never enters numbered inventory or funding totals.
 
 ## Add sponsors to an existing repository
 
@@ -72,7 +72,7 @@ Keep the credit related to the open-source project it funds. [GitHub's advertisi
 ## Connect self-service payments
 
 1. For standalone payments, keep a copy of the whole kit for your storefront and Worker. Set its `sponsors.yml` to the same catalog as the target repository. The Worker reads current prices from the target repo for every checkout.
-2. In `worker/wrangler.toml`, set `GITHUB_REPOSITORY`, the repository's default `GITHUB_BRANCH`, and the exact deployed storefront `SITE_URL`, including its path. Pick a rate-limit namespace ID unique in your Cloudflare account. A Worker serves one store.
+2. In `worker/wrangler.toml`, set `GITHUB_REPOSITORY`, the repository's default `GITHUB_BRANCH`, and the exact deployed storefront `SITE_URL`, including its path. Pick a rate-limit namespace ID unique in your Cloudflare account. A Worker serves one store. For a non-default store branch, set the GitHub Actions repository variable `SPONSOR_KIT_STORE_BRANCH` to that branch and set `readme_branch` in its `sponsors.yml` so README links point there.
 3. Create a fine-grained GitHub access token restricted to that repository with **Contents: read and write**. The Worker commits with this credential so the push triggers Actions. Set the credentials as Worker secrets. Use your own Stripe test keys for the first installation.
 
 ```sh
